@@ -1,5 +1,14 @@
 # Deployment and operations
 
+## Releasing the existing site
+
+The production branch is [main](https://github.com/krish-gaur/alglorythm-platform/tree/main). Pushes to that branch trigger the Git integration on the existing [Vercel project](https://vercel.com/lolioo/alglorythm). Use this connection for releases. Skip the initial setup below when updating the existing site.
+
+- Check the GitHub Verify workflow. It runs against a disposable PostgreSQL service. Keep production credentials out of Actions, committed files and test fixtures.
+- In Vercel, match the production deployment's source commit to the intended GitHub revision. Confirm the deployment is ready and [the production domain](https://alglorythm.vercel.app) points to it.
+- Check the event selector against the current published schedule, follow an event link, and verify the staff sign-in page and a stored image. Use the local test suite to exercise writes.
+- If a release fails, keep or restore the previous working deployment on the same project. Check database compatibility before rolling back. A code rollback does not undo changes to Supabase.
+
 ## Vercel and Supabase
 
 1. Create a dedicated Supabase project. Keep backups enabled according to your recovery needs. Use a database owner for migrations and the application connection in this setup. The migrations enable row-level security without public API policies. The server enforces per-user permissions. Keep the Supabase Data API disabled for these tables if unused. Do not give client code a database password or service key.
