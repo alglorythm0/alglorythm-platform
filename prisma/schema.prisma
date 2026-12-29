@@ -1,0 +1,511 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  users       User[]
+  permissions Permission[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Permission {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  roles     Role[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  active       Boolean    @default(true)
+  sessions     Session[]
+  logs         AuditLog[]
+  chapterId    String?
+  chapter      Chapter?   @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([chapterId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expires])
+  @@index([userId])
+}
+
+model RateBucket {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  count     Int      @default(1)
+  expires   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expires])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  resource  String
+  record    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+model Chapter {
+  id          String                 @id @default(cuid())
+  name        String
+  slug        String                 @unique
+  city        String
+  state       String
+  image       String?
+  description String
+  activities  String?
+  social      String?
+  contact     String?
+  status      String                 @default("Upcoming")
+  staff       User[]
+  team        TeamMember[]
+  events      Event[]
+  members     CommunityApplication[]
+  openings    RecruitmentOpening[]
+  projects    Project[]
+  media       MediaAsset[]
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+}
+
+model TeamMember {
+  id          String   @id @default(cuid())
+  name        String
+  image       String?
+  designation String
+  department  String?
+  bio         String?
+  linkedin    String?
+  github      String?
+  website     String?
+  lead        Boolean  @default(false)
+  priority    Int      @default(0)
+  active      Boolean  @default(true)
+  chapterId   String?
+  chapter     Chapter? @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([chapterId])
+}
+
+model EventCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  events    Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id            String              @id @default(cuid())
+  name          String
+  slug          String              @unique
+  categoryId    String?
+  category      EventCategory?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  image         String?
+  description   String?
+  start         DateTime?
+  end           DateTime?
+  dateNote      String?
+  venue         String?
+  city          String?
+  prize         String?
+  eligibility   String?
+  rules         String?
+  problems      String?
+  contact       String?
+  registration  String              @default("Closed")
+  registerUrl   String?
+  deadline      DateTime?
+  capacity      Int?
+  featured      Boolean             @default(false)
+  agenda        EventAgenda[]
+  speakers      EventSpeaker[]
+  partners      EventPartner[]
+  registrations EventRegistration[]
+  certificates  Certificate[]
+  gallery       Gallery[]
+  faqs          FAQ[]
+  chapterId     String?
+  chapter       Chapter?            @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  status        String              @default("Draft")
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([status, end])
+  @@index([chapterId])
+  @@index([status])
+}
+
+model EventAgenda {
+  id          String   @id @default(cuid())
+  name        String
+  time        DateTime
+  description String?
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model EventSpeaker {
+  id        String   @id @default(cuid())
+  name      String
+  kind      String
+  image     String?
+  bio       String?
+  website   String?
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model Partner {
+  id          String         @id @default(cuid())
+  name        String
+  image       String?
+  website     String?
+  description String?
+  category    String
+  scope       String
+  priority    Int            @default(0)
+  events      EventPartner[]
+  status      String         @default("Draft")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status])
+}
+
+model EventPartner {
+  id        String   @id @default(cuid())
+  partnerId String
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  category  String
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, partnerId])
+  @@index([eventId])
+}
+
+model EventRegistration {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  phone        String?
+  organization String?
+  eventId      String
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  status       String   @default("Pending")
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([eventId, email])
+  @@index([eventId])
+  @@index([status, createdAt])
+}
+
+model CommunityApplication {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  phone        String?
+  city         String?
+  organization String?
+  profession   String?
+  linkedin     String?
+  github       String?
+  interests    String?
+  reason       String?
+  chapterId    String?
+  chapter      Chapter? @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  status       String   @default("Pending")
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([chapterId])
+  @@index([status, createdAt])
+}
+
+model RecruitmentOpening {
+  id               String                   @id @default(cuid())
+  name             String
+  description      String
+  requirements     String
+  responsibilities String
+  location         String
+  deadline         DateTime
+  open             Boolean                  @default(false)
+  applications     RecruitmentApplication[]
+  chapterId        String?
+  chapter          Chapter?                 @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  status           String                   @default("Draft")
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  @@index([chapterId])
+  @@index([status])
+}
+
+model RecruitmentApplication {
+  id        String             @id @default(cuid())
+  name      String
+  email     String
+  website   String?
+  reason    String
+  openingId String
+  opening   RecruitmentOpening @relation(fields: [openingId], references: [id], onDelete: Restrict)
+  status    String             @default("Pending")
+  notes     String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([openingId, email])
+  @@index([status, createdAt])
+}
+
+model SponsorshipInquiry {
+  id            String   @id @default(cuid())
+  organization  String
+  name          String
+  email         String
+  designation   String
+  interest      String
+  eventInterest String?
+  message       String
+  status        String   @default("Pending")
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    String   @default("Pending")
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Package {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  brochure    String?
+  status      String   @default("Draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  name         String
+  description  String
+  contributors String
+  stack        String
+  github       String?
+  website      String?
+  image        String?
+  images       String?
+  category     String
+  stage        String
+  chapterId    String?
+  chapter      Chapter? @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  status       String   @default("Draft")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([chapterId])
+  @@index([status])
+}
+
+model Initiative {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  category    String
+  image       String?
+  website     String?
+  status      String   @default("Draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+}
+
+model MediaAsset {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  image       String?
+  website     String?
+  category    String
+  gallery     Gallery[]
+  chapterId   String?
+  chapter     Chapter?  @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  status      String    @default("Draft")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([chapterId])
+  @@index([status])
+}
+
+model Gallery {
+  id        String     @id @default(cuid())
+  mediaId   String
+  media     MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  eventId   String
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([eventId, mediaId])
+  @@index([eventId])
+}
+
+model Certificate {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  category  String
+  issued    DateTime
+  revoked   Boolean  @default(false)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  website     String?
+  status      String   @default("Draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+}
+
+model FAQ {
+  id        String   @id @default(cuid())
+  name      String
+  answer    String
+  eventId   String?
+  event     Event?   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  status    String   @default("Draft")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+  @@index([status])
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  value     String
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PageContent {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  heading        String
+  description    String?
+  image          String?
+  website        String?
+  seoTitle       String?
+  seoDescription String?
+  status         String   @default("Draft")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Navigation {
+  id        String   @id @default(cuid())
+  name      String
+  path      String   @unique
+  priority  Int
+  primary   Boolean  @default(false)
+  status    String   @default("Draft")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Statistic {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  value     Int
+  priority  Int      @default(0)
+  status    String   @default("Draft")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}

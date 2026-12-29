@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:5462:5432"]
+    environment:
+      POSTGRES_USER: community
+      POSTGRES_PASSWORD: localdev
+      POSTGRES_DB: community
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U community"]
+      interval: 5s
+      retries: 10
+volumes:
+  data:

@@ -1,0 +1,10 @@
+.env*
+.local
+uploads
+tests
+test-results
+playwright-report
+*.log
+.git
+.next
+node_modules

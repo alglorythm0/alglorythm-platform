@@ -1,0 +1,168 @@
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+.login form,
+.staff .editor {
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border);
+  box-shadow: 8px 8px;
+  padding: 32px;
+}
+.login form {
+  display: grid;
+  gap: 22px;
+  width: min(430px, 100%);
+}
+.login h1,
+.staff h2 {
+  font-size: 30px;
+}
+.staff {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  min-height: 100dvh;
+}
+.staff aside {
+  background: var(--ink);
+  color: white;
+  padding: 28px;
+  position: sticky;
+  height: 100dvh;
+  top: 0;
+  overflow: auto;
+}
+.staff aside p {
+  color: var(--lilac);
+  font: 14px var(--mono);
+  margin-block: 25px;
+}
+.staff nav {
+  display: grid;
+  gap: 5px;
+  font-size: 16px;
+}
+.staff nav a {
+  padding: 9px;
+}
+.staff nav a[aria-current] {
+  background: var(--violet);
+}
+.staff aside button {
+  margin: 30px 0;
+  color: white;
+}
+.staff main {
+  padding: 4vw;
+  min-width: 0;
+}
+.staff h1 {
+  font-size: clamp(34px, 4vw, 80px);
+  margin: 0.3em 0 1em;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+  margin-bottom: 45px;
+}
+.numbers article {
+  padding: 24px;
+  background: var(--lilac);
+  border: var(--border);
+  font-weight: 600;
+}
+.numbers strong {
+  font: 42px var(--display);
+  display: block;
+}
+.tools,
+.tools form,
+.record {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.tools {
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.tools input {
+  margin: 0;
+  max-width: 320px;
+}
+.staff .btn {
+  font-size: 14px;
+}
+.record {
+  border-bottom: 1px solid;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 18px 8px;
+}
+.record small {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  white-space: pre-line;
+}
+.record span:last-child {
+  flex-shrink: 0;
+}
+button.record:hover {
+  background: var(--lilac);
+}
+.editor {
+  width: min(780px, 94vw);
+  max-height: 90dvh;
+}
+.editor dl div {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  border-top: 1px solid;
+  padding: 8px 0;
+  gap: 8px;
+}
+.editor dd {
+  white-space: pre-line;
+}
+.editor button {
+  float: none;
+}
+.editor button[aria-label] {
+  float: right;
+}
+@media (max-width: 800px) {
+  .staff {
+    display: block;
+  }
+  .staff aside {
+    position: relative;
+    height: auto;
+    padding: 16px;
+  }
+  .staff nav {
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .staff aside button {
+    position: absolute;
+    right: 12px;
+    top: 0;
+  }
+  .staff main {
+    padding: 30px 18px;
+  }
+  .staff .editor {
+    padding: 18px;
+  }
+  .staff aside p {
+    margin: 14px 0;
+  }
+}
