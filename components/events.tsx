@@ -148,7 +148,7 @@ export async function Directory({ q }: { q: Search }) {
   const href = (n: number) =>
     '?' + new URLSearchParams({ ...q, page: String(n) } as Record<string, string>).toString()
   return (
-    <section className="band">
+    <section className="band directory">
       <form action="/events" className="filters">
         <label>
           Search
@@ -164,6 +164,7 @@ export async function Directory({ q }: { q: Search }) {
           Reset
         </Link>
       </form>
+      <h2>{past ? 'Past events' : q.when === 'Featured' ? 'Featured events' : 'Upcoming events'}</h2>
       <EventList items={rows} />
       <div className="actions">
         {page > 1 && (

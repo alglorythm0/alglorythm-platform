@@ -1,11 +1,11 @@
-import Image from 'next/image'
+import { Backdrop } from '@/components/scenes'
 import { summary } from '@/lib/text'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { db, origin } from '@/lib/db'
 import { content } from '@/lib/content'
 import { formFields, ist, paths } from '@/lib/registry'
-import { Action, Picture, Lines, Orbit } from '@/components/ui'
+import { Action, Picture, Lines } from '@/components/ui'
 import { Band, Chapters, Home, Join, Media, PartnerWork, Strips, Team } from '@/components/sections'
 import { Directory, Search } from '@/components/events'
 import { Form, Zoom } from '@/components/forms'
@@ -92,28 +92,16 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <>
           <section className={'pageHead gridpaper mast-' + key}>
+            <Backdrop
+              art={p?.image}
+              alt={p?.heading}
+              delhi={['about', 'community', 'chapters'].includes(key)}
+            />
             <small>
               {s.Brand} / {key}
             </small>
             <h1>{p?.heading || key}</h1>
             <Lines>{p?.description}</Lines>
-            {!p?.image &&
-              (['chapters', 'team', 'partners', 'events'].includes(key) ? (
-                <div className="landmark" aria-hidden>
-                  <Orbit />
-                  <Image
-                    alt=""
-                    sizes="(max-width:720px) 64vw, 36vw"
-                    width={1536}
-                    height={1024}
-                    src="/delhi-model.webp"
-                    loading="lazy"
-                  />
-                </div>
-              ) : (
-                <Orbit />
-              ))}
-            {p?.image && <Picture src={p.image} alt={p.heading} />}
             {key === 'partners' && (
               <Action href="#inquire" style="purple">
                 Partner With Us

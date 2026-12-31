@@ -1,5 +1,6 @@
 import './editorial.css'
-import './lavender.css'
+import './orbit.css'
+import './events.css'
 import Link from 'next/link'
 import { Nav, Assistant } from '@/components/nav'
 import { content } from '@/lib/content'
@@ -16,6 +17,9 @@ export default async function Site({ children }: { children: React.ReactNode }) 
       <main id="main">{children}</main>
       {pages.closing && (
         <section className="closing">
+          <span className="ghost" aria-hidden="true">
+            {settings.Brand}
+          </span>
           <h2>{pages.closing.heading}</h2>
           <Action href="/join" style="paper">
             Join Community

@@ -9,12 +9,15 @@ import {
   MapPin,
   ChevronRight,
   ChevronLeft,
+  ArrowDown,
   Pause,
   Play,
 } from 'lucide-react'
 import { Action, Orbit } from './ui'
 
 export type Stop = {
+  resize: boolean
+  image?: string | null
   slug: string
   name: string
   iso: string
@@ -27,48 +30,39 @@ export type Stop = {
 }
 type Introduction = { image?: string | null; heading: string; description?: string | null; place: string }
 
-// Both the glass rail and its HTML stops share a single coordinate system.
-const tilt = -19
-function point(fraction: number) {
-  const a = ((158 - fraction * 154) * Math.PI) / 180,
-    angle = (tilt * Math.PI) / 180
-  const x = 392 * Math.cos(a),
-    y = 116 * Math.sin(a)
-  return {
-    left: (400 + x * Math.cos(angle) - y * Math.sin(angle)) / 8 + '%',
-    top: (290 + x * Math.sin(angle) + y * Math.cos(angle)) / 5 + '%',
-  }
+// Positions follow the front edge of the illustrated orbit in image coordinates.
+function point(t: number, custom: boolean) {
+  if (custom) return { left: 32 + 39 * t + '%', top: '88%' }
+  const path = [
+    [33, 65],
+    [38, 67],
+    [44, 65.8],
+    [52, 61.6],
+    [60, 54.7],
+    [68, 45],
+    [74, 36],
+    [77, 29],
+  ]
+  const u = t * (path.length - 1),
+    i = Math.min(Math.floor(u), path.length - 2)
+  const at = (axis: number) => path[i][axis] + (path[i + 1][axis] - path[i][axis]) * (u - i) + '%'
+  return { left: at(0), top: at(1) }
 }
-function Rail({ front = false }: { front?: boolean }) {
-  const id = front ? 'near' : 'far'
+function EventThumbnail({ item, selected = false }: { item: Stop; selected?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (!item.image) return null
   return (
-    <svg aria-hidden="true" viewBox="0 0 800 500" className={'rail ' + id}>
-      <defs>
-        <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-          <stop stopColor="#541184" />
-          <stop offset=".16" stopColor="#804ac6" />
-          <stop offset=".37" stopColor="#a665f7" />
-          <stop offset=".64" stopColor="#7013bd" />
-          <stop offset=".88" stopColor="#a15aee" />
-          <stop offset="1" stopColor="#5c0e9a" />
-        </linearGradient>
-      </defs>
-      <g transform={'rotate(' + tilt + ' 400 290)'} fill="none">
-        {[
-          ['#531484', 13, 1],
-          ['url(#' + id + ')', 11, 0],
-          ['#e7bcff', 2, -3],
-        ].map(([color, width, y]) => (
-          <path
-            key={color}
-            transform={'translate(0 ' + y + ')'}
-            d={front ? 'M8 290 A392 116 0 0 0 792 290' : 'M8 290 A392 116 0 0 1 792 290'}
-            stroke={String(color)}
-            strokeWidth={width}
-          />
-        ))}
-      </g>
-    </svg>
+    <Image
+      src={item.image}
+      alt=""
+      width={128}
+      height={128}
+      className={selected ? 'thumbnail' : undefined}
+      unoptimized={!item.resize || failed}
+      onError={() => setFailed(true)}
+      loading="lazy"
+      fetchPriority="low"
+    />
   )
 }
 function EventOrbit({
@@ -77,7 +71,9 @@ function EventOrbit({
   select,
   visible,
   image,
+  scroll,
 }: {
+  scroll: boolean
   image?: string | null
   items: Stop[]
   index: number
@@ -92,95 +88,111 @@ function EventOrbit({
   const group = items.slice(start, start + 5)
   return (
     <div className="delhi" role="group" aria-label="Explore events">
-      <div className="miniature">
-        <Rail />
-        {image ? (
-          <img width={1536} height={1024} src={image} alt="Community artwork" fetchPriority="high" />
-        ) : (
-          <Image
-            src="/delhi-model.webp"
-            alt="A miniature of India Gate, Qutub Minar and the Lotus Temple in Delhi"
-            width={1536}
-            height={1024}
-            preload
-            fetchPriority="high"
-            sizes="(max-width: 720px) 72vw, (max-width: 940px) 44vw, 37vw"
-          />
-        )}
-        <Rail front />
-        {group.map((e, i) => (
-          <button
-            key={e.slug}
-            type="button"
-            className="node"
-            style={point(group.length === 1 ? 0.34 : i / (group.length - 1))}
-            ref={(el) => {
-              refs.current[i] = el
-            }}
-            aria-label={'Select ' + e.name}
-            aria-pressed={start + i === index}
-            aria-controls="chosenEvent"
-            title={e.name}
-            onClick={() => select(start + i)}
-            onKeyDown={(event) => {
-              const key = event.key
-              const to =
-                key === 'ArrowRight'
-                  ? start + i + 1
-                  : key === 'ArrowLeft'
-                    ? start + i - 1
-                    : key === 'Home'
-                      ? 0
-                      : key === 'End'
-                        ? items.length - 1
-                        : null
-              if (to === null) return
-              event.preventDefault()
-              const next = (to + items.length) % items.length
-              select(next)
-              requestAnimationFrame(() => refs.current[next % 5]?.focus())
-            }}
-          >
-            <span />
-          </button>
-        ))}
+      <div className="camera">
+        <div className={'miniature' + (image ? ' custom' : '')}>
+          {image ? (
+            <img width={1536} height={1024} src={image} alt="Community artwork" fetchPriority="high" />
+          ) : (
+            <Image
+              src="/orbit-night.webp"
+              alt="Chrome AG monogram and violet orbit over a stylized Delhi skyline"
+              width={1672}
+              height={941}
+              preload
+              fetchPriority="high"
+              sizes="(max-width: 760px) 144vw, (max-width: 2100px) 79vw, 1680px"
+            />
+          )}
+
+          {group.map((e, i) => (
+            <button
+              key={e.slug}
+              type="button"
+              className="node"
+              style={point(group.length === 1 ? 0.34 : i / (group.length - 1), !!image)}
+              ref={(el) => {
+                refs.current[i] = el
+              }}
+              aria-label={'Select ' + e.name}
+              aria-pressed={start + i === index}
+              aria-controls="chosenEvent"
+              title={e.name}
+              onClick={() => select(start + i)}
+              onKeyDown={(event) => {
+                const key = event.key
+                const to =
+                  key === 'ArrowRight'
+                    ? start + i + 1
+                    : key === 'ArrowLeft'
+                      ? start + i - 1
+                      : key === 'Home'
+                        ? 0
+                        : key === 'End'
+                          ? items.length - 1
+                          : null
+                if (to === null) return
+                event.preventDefault()
+                const next = (to + items.length) % items.length
+                select(next)
+                requestAnimationFrame(() => refs.current[next % 5]?.focus())
+              }}
+            >
+              <span />
+            </button>
+          ))}
+        </div>
       </div>
-      {visible &&
-        (current ? (
-          <div className="selection">
-            {items.length > 1 && (
-              <button aria-label="Previous event" onClick={() => move(-1)}>
-                <ChevronLeft />
-              </button>
-            )}
-            <div className="selectionCopy" id="chosenEvent" aria-live="polite" aria-atomic="true">
-              <strong>{current.name}</strong>
-              <div className="selectionMeta">
-                <time dateTime={current.iso}>
-                  <CalendarDays />
-                  {current.tentative ? 'Proposed · ' : ''}
-                  {current.date}
-                </time>
-                <span>
-                  <MapPin />
-                  {current.place}
-                </span>
+      <div className="flightDeck">
+        {scroll && (
+          <a className="scrollCue" href="#scheduleHeading">
+            <ArrowDown size={16} />
+            Scroll to explore
+          </a>
+        )}
+        {visible &&
+          (current ? (
+            <div className="selection">
+              <span className="eyebrow nextUp">
+                <i />
+                {current.ongoing ? 'Ongoing' : index === 0 ? 'Up next' : 'Upcoming'}
+              </span>
+              {items.length > 1 && (
+                <button aria-label="Previous event" onClick={() => move(-1)}>
+                  <ChevronLeft />
+                </button>
+              )}
+              <div className="selectionCopy" id="chosenEvent" aria-live="polite" aria-atomic="true">
+                <EventThumbnail key={current.slug + '-thumbnail'} item={current} selected />
+                <div className="selectionTitle" key={current.slug}>
+                  <strong>{current.name}</strong>
+                  <div className="selectionMeta">
+                    <time dateTime={current.iso}>
+                      <CalendarDays />
+                      {current.tentative ? 'Proposed · ' : ''}
+                      {current.date}
+                    </time>
+                    <span>
+                      <MapPin />
+                      {current.place}
+                    </span>
+                  </div>
+                </div>
+                <a href={'/events/' + current.slug} aria-label={'View event — ' + current.name}>
+                  View event <ArrowUpRight size={17} />
+                </a>
               </div>
-              <a href={'/events/' + current.slug} aria-label={'View event — ' + current.name}>
-                View event <ArrowUpRight size={17} />
-              </a>
+              {items.length > 1 && (
+                <button aria-label="Next event" onClick={() => move(1)}>
+                  <ChevronRight />
+                </button>
+              )}
             </div>
-            {items.length > 1 && (
-              <button aria-label="Next event" onClick={() => move(1)}>
-                <ChevronRight />
-              </button>
-            )}
-          </div>
-        ) : (
-          <Link className="history" href="/events?when=Past">
-            Explore past events <ArrowRight />
-          </Link>
-        ))}
+          ) : (
+            <Link className="history" href="/events?when=Past">
+              Explore past events <ArrowRight />
+            </Link>
+          ))}
+      </div>
     </div>
   )
 }
@@ -190,10 +202,12 @@ export default function Hero({
   eventsTitle,
   items,
   ticker,
+  children,
 }: {
   intro?: Introduction
   eventsTitle?: string
   items: Stop[]
+  children?: React.ReactNode
   ticker?: string
 }) {
   const [category, filter] = useState<string | null>(null)
@@ -218,7 +232,18 @@ export default function Hero({
             )}
             <h1>
               {intro.heading.split('\n').map((line, i) => (
-                <span key={i}>{line}</span>
+                <span key={i}>
+                  <b>
+                    {line.endsWith('.') ? (
+                      <>
+                        {line.slice(0, -1)}
+                        <em>.</em>
+                      </>
+                    ) : (
+                      line
+                    )}
+                  </b>
+                </span>
               ))}
             </h1>
             <p>{intro.description}</p>
@@ -235,6 +260,7 @@ export default function Hero({
             </Link>
           </div>
           <EventOrbit
+            scroll={!!eventsTitle && !!items.length}
             image={intro.image}
             items={filtered}
             index={index}
@@ -243,6 +269,7 @@ export default function Hero({
           />
         </section>
       )}
+      {children}
       {eventsTitle && items.length > 0 && (
         <section className="calendar" aria-labelledby="scheduleHeading">
           <div className="scheduleTop">
@@ -271,12 +298,13 @@ export default function Hero({
           )}
           <div id="calendarRows" aria-live="polite">
             {filtered.slice(0, 5).map((e) => (
-              <article className="listing" key={e.slug}>
+              <article className={'listing' + (e.image ? ' withArt' : '')} key={e.slug}>
                 <time dateTime={e.iso}>
                   {e.tentative && <small>Proposed</small>}
                   {e.date}
                 </time>
-                <div>
+                <EventThumbnail item={e} />
+                <div className="listingTitle">
                   <h3>{e.name}</h3>
                   <p>
                     {e.place}

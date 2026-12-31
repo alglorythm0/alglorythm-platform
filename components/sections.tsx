@@ -1,3 +1,4 @@
+import { canResizePoster } from '@/lib/thumbnail'
 import Link from 'next/link'
 import type { MediaAsset, TeamMember, Chapter } from '@prisma/client'
 import { ArrowUpRight } from 'lucide-react'
@@ -9,6 +10,7 @@ import { available, formFields, ist } from '@/lib/registry'
 import { Form, Zoom } from './forms'
 import { Orbit, Lines, Picture, Action } from './ui'
 import Hero from './hero'
+import { ExplodedView } from './scenes'
 export async function Join({ chapter }: { chapter?: string }) {
   const chapters = await db.chapter.findMany({
     where: { status: 'Active' },
@@ -100,7 +102,17 @@ export function Team({
     <div className="roster">
       {items.map((t) => (
         <article key={t.id} className={/^(co-)?founder$/i.test(t.designation) ? 'founder' : ''}>
-          <Picture src={t.image} alt={t.name} />
+          {t.image ? (
+            <Picture src={t.image} alt={t.name} />
+          ) : (
+            <div aria-hidden="true" className="initials">
+              {t.name
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w[0])
+                .join('')}
+            </div>
+          )}
           <div>
             <small>
               {t.lead ? 'Chapter lead / ' : ''}
@@ -199,7 +211,7 @@ export async function PartnerWork({
 export function Strips({ text }: { text?: string | null }) {
   return text?.split('\n').map((s, i) => (
     <div className="strip" key={i}>
-      <small>0{i + 1} /</small>
+      <small>{String(i + 1).padStart(2, '0')} /</small>
       {s}
     </div>
   ))
@@ -231,6 +243,8 @@ export async function Home() {
         eventsTitle={p.events && 'Upcoming ' + (p.events.heading === 'Events' ? 'events' : p.events.heading)}
         ticker={p.ticker?.heading}
         items={next.map((e) => ({
+          image: e.image,
+          resize: canResizePoster(e.image),
           slug: e.slug,
           name: e.name,
           iso: e.start!.toISOString(),
@@ -241,7 +255,24 @@ export async function Home() {
           tentative: proposed(e.description),
           ongoing: e.start! <= new Date(),
         }))}
-      />
+      >
+        {p.about && (
+          <section className="band split intro">
+            <div>
+              <small>
+                <Orbit /> About {s.Brand}
+              </small>
+              <h2>{p.about.heading}</h2>
+            </div>
+            <div>
+              <Lines>{p.about.description}</Lines>
+              <Action href="/about" style="paper">
+                About us
+              </Action>
+            </div>
+          </section>
+        )}
+      </Hero>
       {p.media && media.length > 0 && (
         <Band title={p.media.heading} href="/media">
           <Media items={media} />
@@ -259,22 +290,6 @@ export async function Home() {
           )}
         </div>
       ))}
-      {p.about && (
-        <section className="band split intro">
-          <div>
-            <small>
-              <Orbit /> About {s.Brand}
-            </small>
-            <h2>{p.about.heading}</h2>
-          </div>
-          <div>
-            <Lines>{p.about.description}</Lines>
-            <Action href="/about" style="paper">
-              About us
-            </Action>
-          </div>
-        </section>
-      )}
       {p.figures && stats.length > 0 && (
         <Band title={p.figures.heading}>
           <div className="stats">
@@ -296,17 +311,17 @@ export async function Home() {
         </section>
       )}
       {p.ecosystem && (
-        <section className="band split dark">
-          <h2>
-            {p.ecosystem.heading}
-            <Orbit />
-          </h2>
+        <section className="band split dark system">
           <div>
-            <Lines>{p.ecosystem.description}</Lines>
-            <Action href="/ecosystem" style="purple">
-              Explore ecosystem
-            </Action>
+            <h2>{p.ecosystem.heading}</h2>
+            <div>
+              <Lines>{p.ecosystem.description}</Lines>
+              <Action href="/ecosystem" style="purple">
+                Explore ecosystem
+              </Action>
+            </div>
           </div>
+          <ExplodedView pages={p} />
         </section>
       )}
       {p.chapters && chapters.length > 0 && (

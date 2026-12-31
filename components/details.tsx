@@ -1,3 +1,4 @@
+import { Backdrop } from './scenes'
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
@@ -107,6 +108,7 @@ export async function EventPage({ slug }: { slug: string }) {
         }}
       />
       <section className={'brief gridpaper' + (e.image ? '' : ' textOnly')}>
+        <Backdrop art={e.image} />
         <div className="briefInfo">
           <Link href="/events" className="backLink">
             <ArrowLeft size={16} /> All events
@@ -215,7 +217,7 @@ export async function EventPage({ slug }: { slug: string }) {
         </article>
       )}
       {e.agenda.length > 0 && (
-        <Band title="Agenda">
+        <Band title="Agenda" tone="agenda">
           {e.agenda.map((a) => (
             <div key={a.id} className="strip">
               <small>{ist(a.time)} IST</small>
@@ -321,7 +323,7 @@ export async function ChapterPage({ slug }: { slug: string }) {
           {c.status} / {c.city} / {c.state}
         </small>
         <h1>{c.name}</h1>
-        <Picture src={c.image} alt={c.name} />
+        <Backdrop art={c.image} alt={c.name} delhi={slug === 'delhi-ncr'} />
         <Lines>{c.description}</Lines>
         <Lines>{c.activities}</Lines>
         {active && (

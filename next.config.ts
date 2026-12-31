@@ -1,3 +1,4 @@
+import { thumbnailPattern } from './lib/thumbnail'
 import type { NextConfig } from 'next'
 const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
@@ -6,7 +7,7 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   devIndicators: false,
   experimental: { cpus: 2 },
-  images: { minimumCacheTTL: 86400 },
+  images: { minimumCacheTTL: 86400, remotePatterns: thumbnailPattern ? [thumbnailPattern] : [] },
   async headers() {
     return [
       {

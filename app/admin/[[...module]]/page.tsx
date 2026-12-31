@@ -17,7 +17,7 @@ export default async function Admin({
   params: Promise<{ module?: string[] }>
   searchParams: Promise<{ q?: string; page?: string }>
 }) {
-  const [u, {settings}] = await Promise.all([current(), content()])
+  const [u, { settings }] = await Promise.all([current(), content()])
   if (!u)
     return (
       <main className="login gridpaper">
